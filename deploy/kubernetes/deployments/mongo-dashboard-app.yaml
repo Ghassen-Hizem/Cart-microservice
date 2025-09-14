@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongo-express
+spec:
+# only one replica needed because it's a dashboard instance of the database
+  replicas: 1
+  minReadySeconds: 5
+  strategy:
+    type: Recreate
+  progressDeadlineSeconds: 30
+  selector:
+    matchLabels:
+      app: mongo-express
+  template:
+    metadata:
+      labels:
+        app: mongo-express
+    spec:
+# When we have an array as an argument of a field in the spec, each element of the array starts with '-' which marks an element. 
+# all the attributes that come after are part of that item of the array
+      containers:
+      - name: mongo-express
+        image: mongo-express
+        resources:
+          requests:
+            memory: "100Mi"
+            cpu: "250m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 8081
+          name: express-port
+        env:
+        - name: ME_CONFIG_MONGODB_SERVER
+          value: mongodb-carts-0.mongodb-carts-service.default.svc.cluster.local
