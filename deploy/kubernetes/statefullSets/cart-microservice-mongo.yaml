@@ -1,0 +1,66 @@
+# Headless Service that will allow the communication to each pod of the statefullSet
+# This will allow the app to communicate with each pod seperately using its cluster internal dns name
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-carts-service
+  labels:
+    app: mongodb
+spec:
+  clusterIP: None
+  selector:
+    app: mongodb
+  ports:
+  - port: 27017
+    name: mongodb
+
+---
+# The StatefullSet specification
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb-carts
+# The StatefullSet will handle pods that have the label app: mongodb by using this selector
+spec:
+  selector:
+    matchLabels:
+      app: mongodb
+  serviceName: "mongodb-carts-service"
+  replicas: 2
+  # When updating the statefullSet specification, the cluster will update each pod in the cluster using the rolling update strategy
+  updateStrategy:
+    type: RollingUpdate
+  # Minimum 3 seconds that the pod is in UP state so that it's considered healthy and running
+  minReadySeconds: 3
+  template:
+    metadata:
+      labels:
+        app: mongodb
+    spec:
+      terminationGracePeriodSeconds: 5
+      containers:
+      - name: mongodb
+        image: mongodb/mongodb-community-server
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "500m"
+          limits:
+            memory: "128Mi"
+            cpu: "500m"
+        ports:
+        - containerPort: 27017
+          name: mongodb
+        # Volume used by the mongoDB database, which will be created by the volumeClaimTemplates
+        volumeMounts:
+        - name: mongo-volume
+          mountPath: /usr/data
+    # Creates a persistent Volume Claim (PVC) that will create a Persistent Volume named mongo-volume from the Default StorageClass
+  volumeClaimTemplates:
+  - metadata:
+      name: mongo-volume
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi
