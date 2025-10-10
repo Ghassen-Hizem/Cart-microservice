@@ -2,7 +2,7 @@ name: Checkout, Setup, Test
 
 on:
     pull_request:
-        types: [opened, reopened, edited, synchronize]
+        types: [opened, reopened, synchronize]
         branches: ["main"]
 
 concurrency:
@@ -26,6 +26,7 @@ jobs:
                 cd carts-microservice/
                 mvn -B test
     semgrep:
+      needs: Test
       name: semgrep/ci
       runs-on: ubuntu-latest
       permissions:
